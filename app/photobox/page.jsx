@@ -6,7 +6,8 @@ import { GIFEncoder, quantize, applyPalette } from "gifenc";
 const CLIP_MS = 1500;
 const FRAMES = 24;
 const LOOPS = 5;
-const RECORDER_TYPES = ["video/webm;codecs=vp9", "video/webm", "video/mp4"];
+// Prefer MP4 for iPhone/IG; fall back to WebM where MP4 recording is unsupported (e.g. Chrome).
+const RECORDER_TYPES = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
 const ROOM_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function recorderMimeType() {
@@ -71,7 +72,7 @@ async function captureClip(stream) {
     await wait(CLIP_MS);
     recorder.stop();
     await stopped;
-    return new Blob(chunks, { type: recorder.mimeType || mimeType || "video/webm" });
+    return new Blob(chunks, { type: recorder.mimeType || mimeType || "video/mp4" });
   } catch {
     return null;
   }
@@ -515,7 +516,7 @@ export default function Home() {
       const canvas = document.createElement("canvas");
       canvas.width = width; canvas.height = slotHeight * 3;
       const ctx = canvas.getContext("2d");
-      const mimeType = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(t));
+      const mimeType = recorderMimeType();
       if (!canvas.captureStream || !mimeType) throw new Error("Browser ini tidak mendukung unduhan video.");
       const recorder = new MediaRecorder(canvas.captureStream(30), { mimeType });
       const chunks = [];
