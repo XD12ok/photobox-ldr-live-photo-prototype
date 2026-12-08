@@ -252,6 +252,7 @@ export default function Home() {
   function handleMsg(msg) {
     if (!msg?.type) return;
     if (msg.type === "guest-ready") { setStatus("Pasangan terhubung. Siap jepret!"); }
+    if (msg.type === "countdown") { setCountdown(msg.n); if (msg.n !== null) setBusy(true); if (msg.n) setStatus(`Siap... ${msg.n}`); }
     if (msg.type === "shoot") { guestShoot(msg.shotIndex); }
     if (msg.type === "capture") { hostReceiveCapture(msg); }
     if (msg.type === "strip") {
@@ -260,11 +261,12 @@ export default function Home() {
       setPhotos(ps);
       setRecording(false);
       setBusy(false);
+      setCountdown(null);
       setStatus("Strip siap!");
     }
     if (msg.type === "reset") {
       cleanupPhotos(photosRef.current);
-      setPhotos([]); setAutoPlay(false); setHolding(null); setNotice(""); setCountdown(null); setStatus("Host mengulang sesi.");
+      setPhotos([]); setAutoPlay(false); setHolding(null); setNotice(""); setCountdown(null); setBusy(false); setStatus("Host mengulang sesi.");
     }
   }
 
@@ -417,14 +419,17 @@ export default function Home() {
       for (let shotIndex = photosRef.current.length; shotIndex < 3; shotIndex++) {
         for (let n = 3; n > 0; n--) {
           setCountdown(n);
+          if (mode === "ldr") send({ type: "countdown", n });
           await wait(1000);
         }
         setCountdown(null);
+        if (mode === "ldr") send({ type: "countdown", n: null });
         if (mode === "ldr") await shootLdr(shotIndex);
         else await shootSolo();
       }
     } finally {
       setCountdown(null);
+      if (mode === "ldr") send({ type: "countdown", n: null });
       if (mode !== "ldr") setBusy(false);
     }
   }
